@@ -29,7 +29,7 @@ func TestCheckWfctlActionPinDoesNotRequireRipgrep(t *testing.T) {
 		"--workflow", ".github/workflows/ci.yml",
 		"--workflow", ".github/workflows/release.yml",
 		"--workflow", ".github/workflows/release-candidate.yml",
-		"--wfctl-version", "v0.64.7",
+		"--wfctl-version", "v0.88.3",
 	)
 	cmd.Env = append(os.Environ(), "PATH="+binDir)
 	out, err := cmd.CombinedOutput()
