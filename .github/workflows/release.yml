@@ -42,15 +42,22 @@ jobs:
       # validate-contract (static) passes but binary surfaces sentinel "(devel) [@ sha]".
       - name: Verify capabilities (runtime truth-check)
         run: |
+          set -euo pipefail
+          test "$(uname -s)" = Linux
           RUNNER_ARCH=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-          BIN=$(jq -r --arg arch "$RUNNER_ARCH" \
-            '[.[] | select(.type=="Binary" and .goos=="linux" and .goarch==$arch and (.name|startswith("workflow-plugin-compute-core")))] | .[0].path // ""' \
-            dist/artifacts.json)
-          if [ -z "$BIN" ] || [ "$BIN" = "null" ]; then
-            echo "::warning::No matching linux/$RUNNER_ARCH workflow-plugin-compute-core binary in dist/artifacts.json; skipping verify-capabilities"
-            jq '.[] | {name, type, goos, goarch, path}' dist/artifacts.json
-            exit 0
-          fi
+          case "$RUNNER_ARCH" in amd64|arm64) ;; *) exit 1 ;; esac
+          BIN=$(jq -er --arg arch "$RUNNER_ARCH" '
+            [.[] | select(.type=="Binary" and .goos=="linux" and .goarch==$arch
+              and .name=="workflow-plugin-compute-core" and .extra.ID=="workflow-plugin-compute-core")]
+            | if length != 1 then error("expected exactly one native plugin")
+              else .[0].path
+                | if type=="string" and length>0 then .
+                  else error("missing native plugin path") end
+              end
+          ' dist/artifacts.json)
+          test -f "$BIN"
+          test -r "$BIN"
+          test -x "$BIN"
           wfctl plugin verify-capabilities --binary "$BIN" .
       - name: Publish GitHub release
         if: ${{ success() }}
