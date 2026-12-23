@@ -27,9 +27,11 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - uses: GoCodeAlone/setup-wfctl@bcd880980f5bbe8d192d0c20ff6279d25331f956
+      - uses: GoCodeAlone/setup-wfctl@403bd18f01bce49596a85ccaa791c76b3108ddf0
         with:
           version: ${{ inputs.wfctl_version }}
+          install-dir: ${{ runner.temp }}/wfctl-bin
+          skip-update: true
       - name: Check proto generation
         run: ./scripts/check-proto.sh
       - name: Check plugin contract
