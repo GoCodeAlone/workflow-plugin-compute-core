@@ -17,7 +17,7 @@ jobs:
           go-version-file: go.mod
       - uses: GoCodeAlone/setup-wfctl@4a3e8d3ec34557eabe95a04e964f50e1d9d06ac1 # v1.1.5
         with:
-          version: v0.93.1
+          version: v0.95.1
           install-dir: ${{ runner.temp }}/wfctl-bin
           skip-update: true
       - name: Validate plugin contract for publish (pre-build)
