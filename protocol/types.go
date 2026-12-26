@@ -4147,6 +4147,7 @@ type TaskArtifact struct {
 
 type Lease struct {
 	ID                    string                 `json:"id"`
+	LeaseAttemptID        string                 `json:"lease_attempt_id,omitempty"`
 	TaskID                string                 `json:"task_id"`
 	WorkerID              string                 `json:"worker_id"`
 	PoolID                string                 `json:"pool_id"`
@@ -4165,6 +4166,14 @@ type Lease struct {
 
 func (l Lease) Validate() error {
 	var errs []error
+	if l.LeaseAttemptID != "" {
+		if err := ValidateLeaseAttemptID(l.LeaseAttemptID); err != nil {
+			errs = append(errs, err)
+		}
+		if !containsCapabilityTag(l.CapabilitySnapshot.CapabilityTags, CapabilityTagLeaseAttemptBindingV1) {
+			errs = append(errs, fmt.Errorf("capability_snapshot.capability_tags must include %q for lease_attempt_id", CapabilityTagLeaseAttemptBindingV1))
+		}
+	}
 	require := func(name, value string) {
 		if strings.TrimSpace(value) == "" {
 			errs = append(errs, fmt.Errorf("%s is required", name))

@@ -263,6 +263,13 @@ func (c *Client) ListProofsWithSummary(ctx context.Context) (ProofListWithSummar
 	if err := c.doJSON(ctx, http.MethodGet, "/v1/proofs", nil, http.StatusOK, &out); err != nil {
 		return ProofListWithSummary{}, err
 	}
+	for i, proof := range out.Proofs {
+		if proof.LeaseAttemptID != "" {
+			if err := ValidateLeaseAttemptID(proof.LeaseAttemptID); err != nil {
+				return ProofListWithSummary{}, fmt.Errorf("proofs[%d]: %w", i, err)
+			}
+		}
+	}
 	return out, nil
 }
 
@@ -295,6 +302,9 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body any, want
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if method == http.MethodGet && (path == "/v1/leases" || path == "/v1/proofs") {
+		req.Header.Set(LeaseAttemptBindingHeader, LeaseAttemptBindingVersionV1)
 	}
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)

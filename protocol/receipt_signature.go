@@ -20,6 +20,7 @@ const (
 
 type ProofReceipt struct {
 	ID                    string         `json:"id"`
+	LeaseAttemptID        string         `json:"lease_attempt_id,omitempty"`
 	OrgID                 string         `json:"org_id"`
 	TaskID                string         `json:"task_id"`
 	TaskHash              string         `json:"task_hash"`
@@ -273,6 +274,11 @@ func edgeRequestReceiptSignatureValid(receipt EdgeRequestReceipt, opts ReceiptVe
 
 func (r ProofReceipt) Validate() error {
 	var errs []error
+	if r.LeaseAttemptID != "" {
+		if err := ValidateLeaseAttemptID(r.LeaseAttemptID); err != nil {
+			errs = append(errs, err)
+		}
+	}
 	require := func(name, value string) {
 		if value == "" {
 			errs = append(errs, fmt.Errorf("%s is required", name))
