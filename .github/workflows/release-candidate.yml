@@ -10,6 +10,11 @@ on:
         description: wfctl version used for contract validation
         required: true
         type: string
+      wfctl_sha256:
+        description: Independently reviewed Linux amd64 wfctl release SHA256 (default is for v0.95.1 only)
+        required: true
+        type: string
+        default: 0cfe81a03163171e69791b9d52ef2836e274d9e0e713f9c476bd295b02834b1c
       candidate_tag:
         description: Candidate semver tag used for snapshot validation
         required: true
@@ -20,6 +25,22 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
+      - name: Require independent wfctl digest
+        shell: bash
+        env:
+          WFCTL_VERSION: ${{ inputs.wfctl_version }}
+          WFCTL_SHA256: ${{ inputs.wfctl_sha256 }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$WFCTL_VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ || "$WFCTL_VERSION" == latest || ! "$WFCTL_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Require an explicit wfctl release version and independent lowercase SHA256" >&2
+            exit 1
+          fi
+          default_sha=0cfe81a03163171e69791b9d52ef2836e274d9e0e713f9c476bd295b02834b1c
+          if [[ "$WFCTL_VERSION" == v0.95.1 && "$WFCTL_SHA256" != "$default_sha" ]] || [[ "$WFCTL_VERSION" != v0.95.1 && "$WFCTL_SHA256" == "$default_sha" ]]; then
+            echo "::error::The default digest belongs only to wfctl v0.95.1; use the independently reviewed digest for the requested version" >&2
+            exit 1
+          fi
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.candidate_ref }}
@@ -27,10 +48,11 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - uses: GoCodeAlone/setup-wfctl@4a3e8d3ec34557eabe95a04e964f50e1d9d06ac1 # v1.1.5
+      - uses: GoCodeAlone/setup-wfctl@dd1e5d6f7f99223faa871c913f9b14f9165cdbac # v1.2.0
         with:
           version: ${{ inputs.wfctl_version }}
           install-dir: ${{ runner.temp }}/wfctl-bin
+          expected-sha256: ${{ inputs.wfctl_sha256 }}
           skip-update: true
       - name: Check proto generation
         run: ./scripts/check-proto.sh
