@@ -259,3 +259,12 @@ git push origin v0.1.0
 The release workflow validates `plugin.json`, builds cross-platform binaries
 with GoReleaser, and verifies the runtime plugin manifest against the shipped
 contract metadata.
+
+CI and tagged releases use wfctl v0.95.1 with the independently reviewed Linux
+amd64 release SHA256 and isolated runner-local install directory. The read-only
+Release Candidate workflow keeps its explicit `wfctl_version` input. Its
+`wfctl_sha256` default belongs only to v0.95.1; for any other release version,
+provide the independently reviewed lowercase SHA256 of that version's Linux
+amd64 binary. The installer validates the selected release/cache/installed
+bytes against that digest before execution. Missing, malformed, or mismatched
+pins fail rather than falling back to an unpinned or source-built CLI.
