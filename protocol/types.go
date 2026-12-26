@@ -3919,9 +3919,7 @@ func (p *RunLogLeasePolicy) UnmarshalJSON(data []byte) error {
 	type wirePolicy RunLogLeasePolicy
 	decoded := wirePolicy{}
 	if !bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
-		decoder := json.NewDecoder(bytes.NewReader(data))
-		decoder.DisallowUnknownFields()
-		if err := decoder.Decode(&decoded); err != nil {
+		if err := DecodeStrict(bytes.NewReader(data), &decoded); err != nil {
 			return err
 		}
 	}

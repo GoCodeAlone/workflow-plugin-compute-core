@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -16,18 +18,23 @@ import (
 )
 
 const defaultClientTimeout = 30 * time.Second
+const defaultMaxJSONResponseBytes int64 = 32 << 20
 
 type ClientConfig struct {
 	ServerURL  string
 	Token      string
 	HTTPClient *http.Client
 	Timeout    time.Duration
+	// MaxJSONResponseBytes bounds decoded control-plane response bodies. Zero
+	// uses the default; artifact downloads keep their own explicit bound.
+	MaxJSONResponseBytes int64
 }
 
 type Client struct {
-	baseURL *url.URL
-	token   string
-	http    *http.Client
+	baseURL              *url.URL
+	token                string
+	http                 *http.Client
+	maxJSONResponseBytes int64
 }
 
 type TaskResponse struct {
@@ -112,24 +119,39 @@ func (e StatusError) Error() string {
 
 func NewClient(config ClientConfig) (*Client, error) {
 	parsed, err := url.ParseRequestURI(config.ServerURL)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil {
 		return nil, errors.New("server_url must be absolute http(s) URL")
 	}
 	if config.Token != "" && parsed.Scheme != "https" && !isLoopbackHost(parsed.Hostname()) {
 		return nil, errors.New("server_url must use https when auth token is set")
 	}
-	httpClient := config.HTTPClient
-	if httpClient == nil {
-		timeout := config.Timeout
-		if timeout <= 0 {
-			timeout = defaultClientTimeout
-		}
-		httpClient = &http.Client{Timeout: timeout}
+	timeout := config.Timeout
+	if timeout <= 0 {
+		timeout = defaultClientTimeout
 	}
+	maxJSONBytes := config.MaxJSONResponseBytes
+	if maxJSONBytes == 0 {
+		maxJSONBytes = defaultMaxJSONResponseBytes
+	}
+	if maxJSONBytes < 0 {
+		return nil, errors.New("max JSON response bytes must be positive")
+	}
+	// Own the HTTP policy without mutating a client supplied by the caller.
+	// No redirect (including same origin, scheme downgrade or a different port)
+	// may replay a credential, request body, or substitute the response origin.
+	httpClient := http.Client{}
+	if config.HTTPClient != nil {
+		httpClient = *config.HTTPClient
+	}
+	if httpClient.Timeout <= 0 || config.Timeout > 0 && timeout < httpClient.Timeout {
+		httpClient.Timeout = timeout
+	}
+	httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return &Client{
-		baseURL: parsed,
-		token:   config.Token,
-		http:    httpClient,
+		baseURL:              parsed,
+		token:                config.Token,
+		http:                 &httpClient,
+		maxJSONResponseBytes: maxJSONBytes,
 	}, nil
 }
 
@@ -137,6 +159,22 @@ func (c *Client) SubmitTask(ctx context.Context, task Task) (Task, error) {
 	var out TaskResponse
 	if err := c.doJSON(ctx, http.MethodPost, "/v1/tasks", task, http.StatusCreated, &out); err != nil {
 		return Task{}, err
+	}
+	if err := out.Task.Validate(); err != nil || out.Task.Status == "" {
+		// The returned data is untrusted and may contain private values; do
+		// not include those values in a response-custody diagnostic.
+		return Task{}, errors.New("submit task response is invalid")
+	}
+	for _, field := range []struct{ name, request, response string }{
+		{"id", task.ID, out.Task.ID},
+		{"org_id", task.OrgID, out.Task.OrgID},
+		{"pool_id", task.PoolID, out.Task.PoolID},
+		{"policy_id", task.PolicyID, out.Task.PolicyID},
+		{"product_id", task.ProductID, out.Task.ProductID},
+	} {
+		if field.request != "" && field.request != field.response {
+			return Task{}, fmt.Errorf("submit task response %s does not match request", field.name)
+		}
 	}
 	return out.Task, nil
 }
@@ -320,19 +358,32 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body any, want
 	if out == nil {
 		return nil
 	}
-	return DecodeStrict(resp.Body, out)
+	limit := c.maxJSONResponseBytes
+	if resp.ContentLength > limit {
+		return errors.New("JSON response exceeds configured byte limit")
+	}
+	readLimit := limit
+	if readLimit < math.MaxInt64 {
+		readLimit++
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, readLimit))
+	if err != nil {
+		return fmt.Errorf("read JSON response: %w", err)
+	}
+	if int64(len(data)) > limit {
+		return errors.New("JSON response exceeds configured byte limit")
+	}
+	return DecodeStrict(bytes.NewReader(data), out)
 }
 
+// DecodeStrict preserves the established Go JSON field/value semantics while
+// rejecting unknown members, duplicate names (including aliases of the same
+// struct field), malformed UTF-8, and trailing documents. Distinct names in
+// string-keyed maps remain distinct. Callers own the input byte limit.
 func DecodeStrict(r io.Reader, v any) error {
-	dec := json.NewDecoder(r)
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(v); err != nil {
-		return err
-	}
-	if dec.Decode(&struct{}{}) == io.EOF {
-		return nil
-	}
-	return errors.New("multiple JSON values are not allowed")
+	return jsonv2.UnmarshalRead(r, v, json.DefaultOptionsV1(),
+		jsontext.AllowDuplicateNames(false), jsontext.AllowInvalidUTF8(false),
+		jsonv2.RejectUnknownMembers(true))
 }
 
 func escapedPath(segments ...string) string {

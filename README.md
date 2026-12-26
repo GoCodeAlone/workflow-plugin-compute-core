@@ -49,6 +49,30 @@ The task/proof client covers submission and read-only observation:
 - `ListProofsWithSummary`
 - `FindProof`
 
+### HTTP client response custody and upgrade guidance
+
+The client accepts responses only from the configured endpoint: redirects now
+return a non-success status without following them, including same-origin
+redirects. Configure the final API base URL directly; HTTPS is still required
+for bearer authentication except explicit loopback development endpoints.
+Injected HTTP clients are copied, keep their transport and any shorter timeout,
+and cannot override the no-redirect policy. Unbounded injected timeouts now use
+an explicit configured timeout or the normal 30-second default.
+
+JSON control-plane responses are bounded to 32 MiB by default; deployments with
+larger legitimate responses can set `ClientConfig.MaxJSONResponseBytes` using
+keyed configuration literals. Artifact downloads retain their separate explicit
+size bound. The existing strict wire contract continues to reject unknown
+fields; duplicate keys (including aliases of a struct member), malformed UTF-8,
+and trailing values also fail closed. This change does not introduce a new wire
+version or relax/expand any negotiated optional fields: newer servers must emit
+only the fields allowed by the client's existing contract unless an extension
+is explicitly negotiated. Ordinary valid responses and distinct map keys are
+unchanged. Successful task submission also requires a valid returned task,
+nonempty status and matching requested identity; server-assigned IDs remain
+accepted when the request does not supply one. Callers must reconcile an
+ambiguous submission rather than retrying an unsafe non-idempotent operation.
+
 Application-specific scheduling, task mutation policy, settlement execution,
 marketplace operations execution, dashboards, worker supervision, local-agent
 rollout, and control-plane storage/authz remain outside this core plugin. Those
