@@ -14,6 +14,7 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+          cache: false
       - run: go build ./...
       - run: go test ./... -v -race -count=1
       - run: go vet ./...
@@ -27,8 +28,10 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - uses: GoCodeAlone/setup-wfctl@dd1e5d6f7f99223faa871c913f9b14f9165cdbac # v1.2.0
+          cache: false
+      - uses: GoCodeAlone/setup-wfctl@2e0915cc52dc050bd004dd2116ee151f5c243de7 # v1.3.0
         with:
+          use-cache: 'false'
           version: v0.95.1
           install-dir: ${{ runner.temp }}/wfctl-bin
           expected-sha256: 0cfe81a03163171e69791b9d52ef2836e274d9e0e713f9c476bd295b02834b1c # linux-amd64
