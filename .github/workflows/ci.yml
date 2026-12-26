@@ -32,8 +32,10 @@ jobs:
           version: v0.95.1
           install-dir: ${{ runner.temp }}/wfctl-bin
           skip-update: true
+      - name: Test contract validation tool selection
+        run: bash ./scripts/test-check-workflow-engine-load.sh
       - name: Validate plugin contract
-        run: wfctl plugin validate-contract --require-contract-kind message .
+        run: ./scripts/check-workflow-engine-load.sh --mode public --wfctl-version v0.95.1 --wfctl-bin "$RUNNER_TEMP/wfctl-bin/wfctl"
       - name: Verify wfctl action pin
         run: ./scripts/check-wfctl-action-pin.sh --workflow .github/workflows/ci.yml --workflow .github/workflows/release.yml --workflow .github/workflows/release-candidate.yml --wfctl-version v0.95.1
       - name: Verify proto descriptors
