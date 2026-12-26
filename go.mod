@@ -3,7 +3,7 @@ module github.com/GoCodeAlone/workflow-plugin-compute-core
 go 1.27.2
 
 require (
-	github.com/GoCodeAlone/workflow v0.95.1
+	github.com/GoCodeAlone/workflow v0.96.1
 	google.golang.org/grpc v1.83.2
 	google.golang.org/protobuf v1.36.12
 )
@@ -11,7 +11,7 @@ require (
 require (
 	github.com/BurntSushi/toml v1.6.0 // indirect
 	github.com/GoCodeAlone/go-plugin v1.8.0 // indirect
-	github.com/GoCodeAlone/modular v1.13.7 // indirect
+	github.com/GoCodeAlone/modular v1.15.0 // indirect
 	github.com/GoCodeAlone/yaegi v0.17.2 // indirect
 	github.com/cloudevents/sdk-go/v2 v2.16.2 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
