@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       candidate_ref:
-        description: Branch, tag, or commit SHA to validate
+        description: Exact qualified main commit SHA (40 lowercase hex characters)
         required: true
         type: string
       wfctl_version:
@@ -25,6 +25,16 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
+      - name: Require exact main candidate
+        shell: bash
+        env:
+          CANDIDATE_REF: ${{ inputs.candidate_ref }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$CANDIDATE_REF" =~ ^[0-9a-f]{40}$ ]]
+          test "$CANDIDATE_REF" = "$GITHUB_SHA"
       - name: Require independent wfctl digest
         shell: bash
         env:
@@ -43,13 +53,22 @@ jobs:
           fi
       - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.candidate_ref }}
+          # Check out the trusted workflow event SHA, not dispatch input.
+          ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact candidate checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - uses: GoCodeAlone/setup-wfctl@dd1e5d6f7f99223faa871c913f9b14f9165cdbac # v1.2.0
+          cache: false
+      - uses: GoCodeAlone/setup-wfctl@2e0915cc52dc050bd004dd2116ee151f5c243de7 # v1.3.0
         with:
+          use-cache: 'false'
           version: ${{ inputs.wfctl_version }}
           install-dir: ${{ runner.temp }}/wfctl-bin
           expected-sha256: ${{ inputs.wfctl_sha256 }}

@@ -14,7 +14,7 @@ func TestCheckWfctlActionPinDoesNotRequireRipgrep(t *testing.T) {
 	}
 
 	binDir := t.TempDir()
-	for _, name := range []string{"bash", "dirname", "grep"} {
+	for _, name := range []string{"bash", "dirname", "awk"} {
 		path, err := exec.LookPath(name)
 		if err != nil {
 			t.Fatalf("find %s: %v", name, err)
