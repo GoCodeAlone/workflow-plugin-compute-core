@@ -35,7 +35,9 @@ jobs:
       - name: Check proto generation
         run: ./scripts/check-proto.sh
       - name: Check plugin contract
-        run: ./scripts/check-workflow-engine-load.sh --mode public --wfctl-version "${{ inputs.wfctl_version }}"
+        env:
+          WFCTL_VERSION: ${{ inputs.wfctl_version }}
+        run: ./scripts/check-workflow-engine-load.sh --mode public --wfctl-version "$WFCTL_VERSION" --wfctl-bin "$RUNNER_TEMP/wfctl-bin/wfctl"
       - name: Build
         run: go build ./...
       - name: Test
