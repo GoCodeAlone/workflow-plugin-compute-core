@@ -139,18 +139,14 @@ func NewClient(config ClientConfig) (*Client, error) {
 	// Own the HTTP policy without mutating a client supplied by the caller.
 	// No redirect (including same origin, scheme downgrade or a different port)
 	// may replay a credential, request body, or substitute the response origin.
-	httpClient := http.Client{}
-	if config.HTTPClient != nil {
-		httpClient = *config.HTTPClient
-	}
+	httpClient := CloneHTTPClientWithoutRedirects(config.HTTPClient)
 	if httpClient.Timeout <= 0 || config.Timeout > 0 && timeout < httpClient.Timeout {
 		httpClient.Timeout = timeout
 	}
-	httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return &Client{
 		baseURL:              parsed,
 		token:                config.Token,
-		http:                 &httpClient,
+		http:                 httpClient,
 		maxJSONResponseBytes: maxJSONBytes,
 	}, nil
 }
