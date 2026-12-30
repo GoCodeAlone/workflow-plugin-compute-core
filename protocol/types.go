@@ -4259,6 +4259,12 @@ type ProviderContract struct {
 }
 
 func (c ProviderContract) Validate() error {
+	return c.validateProviderContract(false)
+}
+
+// The explicit owner-native validation entry checks the independently
+// selected private scope first. Generic contract admission always uses false.
+func (c ProviderContract) validateProviderContract(ownerNative bool) error {
 	var errs []error
 	if c.ProtocolVersion != Version {
 		errs = append(errs, fmt.Errorf("protocol_version must be %q", Version))
@@ -4335,7 +4341,7 @@ func (c ProviderContract) Validate() error {
 		errs = append(errs, errors.New("execution_security_tiers is required"))
 	}
 	for i, tier := range c.ExecutionSecurityTiers {
-		if !validExecutionSecurityTier(tier) || tier == ExecutionTrustedNative {
+		if !validExecutionSecurityTier(tier) || (!ownerNative && tier == ExecutionTrustedNative) {
 			errs = append(errs, fmt.Errorf("execution_security_tiers[%d] %q is unsupported", i, tier))
 		}
 	}
@@ -4343,7 +4349,7 @@ func (c ProviderContract) Validate() error {
 		errs = append(errs, errors.New("proof_tiers is required"))
 	}
 	for i, tier := range c.ProofTiers {
-		if !validProofTier(tier) || tier == ProofReceiptOnly {
+		if !validProofTier(tier) || (!ownerNative && tier == ProofReceiptOnly) {
 			errs = append(errs, fmt.Errorf("proof_tiers[%d] %q is unsupported", i, tier))
 		}
 	}
@@ -4370,7 +4376,11 @@ func (c ProviderContract) Validate() error {
 			seenOperations[operation.ID] = struct{}{}
 		}
 	}
-	if err := c.RuntimeContract.Validate(); err != nil {
+	if ownerNative {
+		if err := validateOwnerTrustedNativeRuntimeContract(c.RuntimeContract); err != nil {
+			errs = append(errs, err)
+		}
+	} else if err := c.RuntimeContract.Validate(); err != nil {
 		errs = append(errs, err)
 	}
 	if ProviderPluginRequiresUpstreamClientConformance(c.PluginID) {
