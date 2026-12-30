@@ -152,6 +152,15 @@ func NewClient(config ClientConfig) (*Client, error) {
 }
 
 func (c *Client) SubmitTask(ctx context.Context, task Task) (Task, error) {
+	if err := validateCPUOrGPUPlacement(task.Workload.Kind, task.Requirements); err != nil {
+		return Task{}, err
+	}
+	// No current server-capability negotiation admits GPU submissions. Do
+	// not send a GPU task to a legacy server that may strip the requirement.
+	// Enable only with an independently qualified negotiated host contract.
+	if task.Requirements.GPU != (GPURequest{}) {
+		return Task{}, ErrUnsupportedGPURequest
+	}
 	var out TaskResponse
 	if err := c.doJSON(ctx, http.MethodPost, "/v1/tasks", task, http.StatusCreated, &out); err != nil {
 		return Task{}, err
@@ -171,6 +180,9 @@ func (c *Client) SubmitTask(ctx context.Context, task Task) (Task, error) {
 		if field.request != "" && field.request != field.response {
 			return Task{}, fmt.Errorf("submit task response %s does not match request", field.name)
 		}
+	}
+	if out.Task.Requirements.GPU != task.Requirements.GPU {
+		return Task{}, errors.New("submit task response GPU placement does not match request")
 	}
 	return out.Task, nil
 }

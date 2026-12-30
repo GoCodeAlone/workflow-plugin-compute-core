@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -1152,10 +1153,28 @@ type PlacementRequirementCapabilities struct {
 	ProofTiers        []ProofTier                `json:"proof_tiers,omitempty"`
 	CapabilityReports []ProviderCapabilityReport `json:"capability_reports,omitempty"`
 	Executors         []ExecutorRef              `json:"executors,omitempty"`
+	// Independently qualified available dedicated capacity, not advertised GPU count.
+	// This is a caller observation, never serialized or a reservation.
+	QualifiedGPUDedicatedBytes int64       `json:"-"`
+	QualifiedGPUExecutor       ExecutorRef `json:"-"`
 }
 
 func ValidatePlacementRequirementsAgainstCapabilities(req PlacementRequirements, caps PlacementRequirementCapabilities) error {
 	var errs []error
+	if req.GPU != (GPURequest{}) {
+		if err := validateGPUPlacement(req); err != nil {
+			errs = append(errs, err)
+		} else if caps.QualifiedGPUDedicatedBytes <= 0 ||
+			!validGPUExecutorRef(caps.QualifiedGPUExecutor) ||
+			!ExecutorMatchesPlacementRequirements(caps.QualifiedGPUExecutor, req) ||
+			(len(caps.Executors) > 0 && !slices.Contains(caps.Executors, caps.QualifiedGPUExecutor)) ||
+			!containsCapabilityTag(caps.CapabilityTags, CapabilityTagLeaseAttemptBindingV1) ||
+			!containsCapabilityTag(caps.CapabilityTags, CapabilityTagGPUExclusiveAssignmentV1) {
+			errs = append(errs, ErrUnsupportedGPURequest)
+		} else if err := req.GPU.ValidateCapacity(caps.QualifiedGPUDedicatedBytes); err != nil {
+			errs = append(errs, err)
+		}
+	}
 	workerCapabilityTags := map[string]struct{}{}
 	for _, tag := range caps.CapabilityTags {
 		workerCapabilityTags[tag] = struct{}{}
@@ -3616,6 +3635,7 @@ type PlacementRequirements struct {
 	ProofTier             ProofTier             `json:"proof_tier,omitempty"`
 	HardwareClass         string                `json:"hardware_class,omitempty"`
 	RequiredCapabilities  []string              `json:"required_capabilities,omitempty"`
+	GPU                   GPURequest            `json:"gpu,omitzero,case:strict"`
 }
 
 type ProofPolicy struct {
@@ -3795,6 +3815,9 @@ func (t Task) Validate() error {
 	}
 	if err := t.Workload.Validate(); err != nil {
 		errs = append(errs, fmt.Errorf("workload: %w", err))
+	}
+	if err := validateCPUOrGPUPlacement(t.Workload.Kind, t.Requirements); err != nil {
+		errs = append(errs, fmt.Errorf("requirements.gpu: %w", err))
 	}
 	if err := ValidateProofPolicy(t.Requirements.ProofTier, t.ProofPolicy); err != nil {
 		errs = append(errs, err)
@@ -4146,6 +4169,7 @@ type TaskArtifact struct {
 type Lease struct {
 	ID                    string                 `json:"id"`
 	LeaseAttemptID        string                 `json:"lease_attempt_id,omitempty"`
+	GPUAssignment         GPUAssignment          `json:"gpu_assignment,omitzero,case:strict"`
 	TaskID                string                 `json:"task_id"`
 	WorkerID              string                 `json:"worker_id"`
 	PoolID                string                 `json:"pool_id"`
@@ -4170,6 +4194,11 @@ func (l Lease) Validate() error {
 		}
 		if !containsCapabilityTag(l.CapabilitySnapshot.CapabilityTags, CapabilityTagLeaseAttemptBindingV1) {
 			errs = append(errs, fmt.Errorf("capability_snapshot.capability_tags must include %q for lease_attempt_id", CapabilityTagLeaseAttemptBindingV1))
+		}
+	}
+	if l.GPUAssignment != (GPUAssignment{}) {
+		if err := l.GPUAssignment.validateForLease(l); err != nil {
+			errs = append(errs, fmt.Errorf("gpu_assignment: %w", err))
 		}
 	}
 	require := func(name, value string) {
@@ -5218,6 +5247,11 @@ func (p NetworkProduct) Validate() error {
 		if !contains(p.WorkloadKinds, string(WorkloadNodeService)) {
 			errs = append(errs, fmt.Errorf("operating_mode %q requires node-service workload kind", p.OperatingMode))
 		}
+	}
+	// GPU is a per-task placement request; implicit product-floor inheritance
+	// is not qualified by the first exclusive-device contract.
+	if p.SecurityFloor.GPU != (GPURequest{}) {
+		errs = append(errs, fmt.Errorf("security_floor.gpu: %w", ErrUnsupportedGPURequest))
 	}
 	if p.SecurityFloor.ExecutorProvider == "" {
 		errs = append(errs, errors.New("security_floor.executor_provider is required"))
