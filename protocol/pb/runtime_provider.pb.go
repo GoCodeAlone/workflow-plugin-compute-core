@@ -665,6 +665,300 @@ func (x *ControlSessionResponse) GetMessage() string {
 	return ""
 }
 
+// QualifiedRunRequest carries exactly one typed authority envelope. The byte
+// fields are canonical Core Task, Lease, and ResourceLimits encodings,
+// respectively, not arbitrary provider input or independently trusted claims.
+type QualifiedRunRequest struct {
+	state                    protoimpl.MessageState `protogen:"open.v1"`
+	Profile                  string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	CanonicalTask            []byte                 `protobuf:"bytes,2,opt,name=canonical_task,json=canonicalTask,proto3" json:"canonical_task,omitempty"`
+	CanonicalLease           []byte                 `protobuf:"bytes,3,opt,name=canonical_lease,json=canonicalLease,proto3" json:"canonical_lease,omitempty"`
+	CanonicalEffectiveLimits []byte                 `protobuf:"bytes,4,opt,name=canonical_effective_limits,json=canonicalEffectiveLimits,proto3" json:"canonical_effective_limits,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
+}
+
+func (x *QualifiedRunRequest) Reset() {
+	*x = QualifiedRunRequest{}
+	mi := &file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QualifiedRunRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QualifiedRunRequest) ProtoMessage() {}
+
+func (x *QualifiedRunRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QualifiedRunRequest.ProtoReflect.Descriptor instead.
+func (*QualifiedRunRequest) Descriptor() ([]byte, []int) {
+	return file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *QualifiedRunRequest) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *QualifiedRunRequest) GetCanonicalTask() []byte {
+	if x != nil {
+		return x.CanonicalTask
+	}
+	return nil
+}
+
+func (x *QualifiedRunRequest) GetCanonicalLease() []byte {
+	if x != nil {
+		return x.CanonicalLease
+	}
+	return nil
+}
+
+func (x *QualifiedRunRequest) GetCanonicalEffectiveLimits() []byte {
+	if x != nil {
+		return x.CanonicalEffectiveLimits
+	}
+	return nil
+}
+
+// QualifiedRunEvent carries an ordered output chunk or terminal evidence.
+type QualifiedRunEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*QualifiedRunEvent_Stdout
+	//	*QualifiedRunEvent_Stderr
+	//	*QualifiedRunEvent_Terminal
+	Event         isQualifiedRunEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QualifiedRunEvent) Reset() {
+	*x = QualifiedRunEvent{}
+	mi := &file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QualifiedRunEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QualifiedRunEvent) ProtoMessage() {}
+
+func (x *QualifiedRunEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QualifiedRunEvent.ProtoReflect.Descriptor instead.
+func (*QualifiedRunEvent) Descriptor() ([]byte, []int) {
+	return file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *QualifiedRunEvent) GetEvent() isQualifiedRunEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *QualifiedRunEvent) GetStdout() []byte {
+	if x != nil {
+		if x, ok := x.Event.(*QualifiedRunEvent_Stdout); ok {
+			return x.Stdout
+		}
+	}
+	return nil
+}
+
+func (x *QualifiedRunEvent) GetStderr() []byte {
+	if x != nil {
+		if x, ok := x.Event.(*QualifiedRunEvent_Stderr); ok {
+			return x.Stderr
+		}
+	}
+	return nil
+}
+
+func (x *QualifiedRunEvent) GetTerminal() *QualifiedRunResult {
+	if x != nil {
+		if x, ok := x.Event.(*QualifiedRunEvent_Terminal); ok {
+			return x.Terminal
+		}
+	}
+	return nil
+}
+
+type isQualifiedRunEvent_Event interface {
+	isQualifiedRunEvent_Event()
+}
+
+type QualifiedRunEvent_Stdout struct {
+	Stdout []byte `protobuf:"bytes,1,opt,name=stdout,proto3,oneof"`
+}
+
+type QualifiedRunEvent_Stderr struct {
+	Stderr []byte `protobuf:"bytes,2,opt,name=stderr,proto3,oneof"`
+}
+
+type QualifiedRunEvent_Terminal struct {
+	Terminal *QualifiedRunResult `protobuf:"bytes,3,opt,name=terminal,proto3,oneof"`
+}
+
+func (*QualifiedRunEvent_Stdout) isQualifiedRunEvent_Event() {}
+
+func (*QualifiedRunEvent_Stderr) isQualifiedRunEvent_Event() {}
+
+func (*QualifiedRunEvent_Terminal) isQualifiedRunEvent_Event() {}
+
+// QualifiedRunResult is provider-reported evidence, not an accepted server
+// proof. A valid terminal event must be followed by clean stream EOF.
+type QualifiedRunResult struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	BindingSha256 string                  `protobuf:"bytes,1,opt,name=binding_sha256,json=bindingSha256,proto3" json:"binding_sha256,omitempty"`
+	ExitCode      *int32                  `protobuf:"varint,2,opt,name=exit_code,json=exitCode,proto3,oneof" json:"exit_code,omitempty"`
+	Artifacts     []*QualifiedRunArtifact `protobuf:"bytes,3,rep,name=artifacts,proto3" json:"artifacts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QualifiedRunResult) Reset() {
+	*x = QualifiedRunResult{}
+	mi := &file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QualifiedRunResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QualifiedRunResult) ProtoMessage() {}
+
+func (x *QualifiedRunResult) ProtoReflect() protoreflect.Message {
+	mi := &file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QualifiedRunResult.ProtoReflect.Descriptor instead.
+func (*QualifiedRunResult) Descriptor() ([]byte, []int) {
+	return file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *QualifiedRunResult) GetBindingSha256() string {
+	if x != nil {
+		return x.BindingSha256
+	}
+	return ""
+}
+
+func (x *QualifiedRunResult) GetExitCode() int32 {
+	if x != nil && x.ExitCode != nil {
+		return *x.ExitCode
+	}
+	return 0
+}
+
+func (x *QualifiedRunResult) GetArtifacts() []*QualifiedRunArtifact {
+	if x != nil {
+		return x.Artifacts
+	}
+	return nil
+}
+
+// QualifiedRunArtifact identifies a declared logical output. The host must
+// independently verify its bytes, digest, and explicit size before upload.
+type QualifiedRunArtifact struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Sha256        string                 `protobuf:"bytes,2,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	SizeBytes     *int64                 `protobuf:"varint,3,opt,name=size_bytes,json=sizeBytes,proto3,oneof" json:"size_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QualifiedRunArtifact) Reset() {
+	*x = QualifiedRunArtifact{}
+	mi := &file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QualifiedRunArtifact) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QualifiedRunArtifact) ProtoMessage() {}
+
+func (x *QualifiedRunArtifact) ProtoReflect() protoreflect.Message {
+	mi := &file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QualifiedRunArtifact.ProtoReflect.Descriptor instead.
+func (*QualifiedRunArtifact) Descriptor() ([]byte, []int) {
+	return file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *QualifiedRunArtifact) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *QualifiedRunArtifact) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
+func (x *QualifiedRunArtifact) GetSizeBytes() int64 {
+	if x != nil && x.SizeBytes != nil {
+		return *x.SizeBytes
+	}
+	return 0
+}
+
 var File_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto protoreflect.FileDescriptor
 
 const file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDesc = "" +
@@ -720,13 +1014,36 @@ const file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDe
 	"\apayload\x18\x03 \x01(\fR\apayload\"L\n" +
 	"\x16ControlSessionResponse\x12\x18\n" +
 	"\ahealthy\x18\x01 \x01(\bR\ahealthy\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage2\xb7\x05\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\xbd\x01\n" +
+	"\x13QualifiedRunRequest\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12%\n" +
+	"\x0ecanonical_task\x18\x02 \x01(\fR\rcanonicalTask\x12'\n" +
+	"\x0fcanonical_lease\x18\x03 \x01(\fR\x0ecanonicalLease\x12<\n" +
+	"\x1acanonical_effective_limits\x18\x04 \x01(\fR\x18canonicalEffectiveLimits\"\xac\x01\n" +
+	"\x11QualifiedRunEvent\x12\x18\n" +
+	"\x06stdout\x18\x01 \x01(\fH\x00R\x06stdout\x12\x18\n" +
+	"\x06stderr\x18\x02 \x01(\fH\x00R\x06stderr\x12Z\n" +
+	"\bterminal\x18\x03 \x01(\v2<.workflow_plugin_compute_core.protocol.v1.QualifiedRunResultH\x00R\bterminalB\a\n" +
+	"\x05event\"\xc9\x01\n" +
+	"\x12QualifiedRunResult\x12%\n" +
+	"\x0ebinding_sha256\x18\x01 \x01(\tR\rbindingSha256\x12 \n" +
+	"\texit_code\x18\x02 \x01(\x05H\x00R\bexitCode\x88\x01\x01\x12\\\n" +
+	"\tartifacts\x18\x03 \x03(\v2>.workflow_plugin_compute_core.protocol.v1.QualifiedRunArtifactR\tartifactsB\f\n" +
+	"\n" +
+	"_exit_code\"u\n" +
+	"\x14QualifiedRunArtifact\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06sha256\x18\x02 \x01(\tR\x06sha256\x12\"\n" +
+	"\n" +
+	"size_bytes\x18\x03 \x01(\x03H\x00R\tsizeBytes\x88\x01\x01B\r\n" +
+	"\v_size_bytes2\xc6\x06\n" +
 	"\x16RuntimeProviderService\x12\x85\x01\n" +
 	"\bDescribe\x129.workflow_plugin_compute_core.protocol.v1.DescribeRequest\x1a>.workflow_plugin_compute_core.protocol.v1.ProviderCapabilities\x12q\n" +
 	"\x03Run\x124.workflow_plugin_compute_core.protocol.v1.RunRequest\x1a2.workflow_plugin_compute_core.protocol.v1.RunEvent0\x01\x12\x86\x01\n" +
 	"\fStartSession\x12=.workflow_plugin_compute_core.protocol.v1.StartSessionRequest\x1a7.workflow_plugin_compute_core.protocol.v1.SessionHandle\x12\x82\x01\n" +
 	"\rSessionEvents\x127.workflow_plugin_compute_core.protocol.v1.SessionHandle\x1a6.workflow_plugin_compute_core.protocol.v1.SessionEvent0\x01\x12\x93\x01\n" +
-	"\x0eControlSession\x12?.workflow_plugin_compute_core.protocol.v1.ControlSessionRequest\x1a@.workflow_plugin_compute_core.protocol.v1.ControlSessionResponseBDZBgithub.com/GoCodeAlone/workflow-plugin-compute-core/protocol/pb;pbb\x06proto3"
+	"\x0eControlSession\x12?.workflow_plugin_compute_core.protocol.v1.ControlSessionRequest\x1a@.workflow_plugin_compute_core.protocol.v1.ControlSessionResponse\x12\x8c\x01\n" +
+	"\fRunQualified\x12=.workflow_plugin_compute_core.protocol.v1.QualifiedRunRequest\x1a;.workflow_plugin_compute_core.protocol.v1.QualifiedRunEvent0\x01BDZBgithub.com/GoCodeAlone/workflow-plugin-compute-core/protocol/pb;pbb\x06proto3"
 
 var (
 	file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDescOnce sync.Once
@@ -740,7 +1057,7 @@ func file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDes
 	return file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDescData
 }
 
-var file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_goTypes = []any{
 	(*DescribeRequest)(nil),        // 0: workflow_plugin_compute_core.protocol.v1.DescribeRequest
 	(*ProviderCapabilities)(nil),   // 1: workflow_plugin_compute_core.protocol.v1.ProviderCapabilities
@@ -752,28 +1069,36 @@ var file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_goTypes
 	(*SessionEvent)(nil),           // 7: workflow_plugin_compute_core.protocol.v1.SessionEvent
 	(*ControlSessionRequest)(nil),  // 8: workflow_plugin_compute_core.protocol.v1.ControlSessionRequest
 	(*ControlSessionResponse)(nil), // 9: workflow_plugin_compute_core.protocol.v1.ControlSessionResponse
-	nil,                            // 10: workflow_plugin_compute_core.protocol.v1.RunRequest.EnvEntry
-	nil,                            // 11: workflow_plugin_compute_core.protocol.v1.StartSessionRequest.EnvEntry
+	(*QualifiedRunRequest)(nil),    // 10: workflow_plugin_compute_core.protocol.v1.QualifiedRunRequest
+	(*QualifiedRunEvent)(nil),      // 11: workflow_plugin_compute_core.protocol.v1.QualifiedRunEvent
+	(*QualifiedRunResult)(nil),     // 12: workflow_plugin_compute_core.protocol.v1.QualifiedRunResult
+	(*QualifiedRunArtifact)(nil),   // 13: workflow_plugin_compute_core.protocol.v1.QualifiedRunArtifact
+	nil,                            // 14: workflow_plugin_compute_core.protocol.v1.RunRequest.EnvEntry
+	nil,                            // 15: workflow_plugin_compute_core.protocol.v1.StartSessionRequest.EnvEntry
 }
 var file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_depIdxs = []int32{
-	10, // 0: workflow_plugin_compute_core.protocol.v1.RunRequest.env:type_name -> workflow_plugin_compute_core.protocol.v1.RunRequest.EnvEntry
+	14, // 0: workflow_plugin_compute_core.protocol.v1.RunRequest.env:type_name -> workflow_plugin_compute_core.protocol.v1.RunRequest.EnvEntry
 	4,  // 1: workflow_plugin_compute_core.protocol.v1.RunEvent.terminal:type_name -> workflow_plugin_compute_core.protocol.v1.RunResult
-	11, // 2: workflow_plugin_compute_core.protocol.v1.StartSessionRequest.env:type_name -> workflow_plugin_compute_core.protocol.v1.StartSessionRequest.EnvEntry
-	0,  // 3: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.Describe:input_type -> workflow_plugin_compute_core.protocol.v1.DescribeRequest
-	2,  // 4: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.Run:input_type -> workflow_plugin_compute_core.protocol.v1.RunRequest
-	5,  // 5: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.StartSession:input_type -> workflow_plugin_compute_core.protocol.v1.StartSessionRequest
-	6,  // 6: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.SessionEvents:input_type -> workflow_plugin_compute_core.protocol.v1.SessionHandle
-	8,  // 7: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.ControlSession:input_type -> workflow_plugin_compute_core.protocol.v1.ControlSessionRequest
-	1,  // 8: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.Describe:output_type -> workflow_plugin_compute_core.protocol.v1.ProviderCapabilities
-	3,  // 9: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.Run:output_type -> workflow_plugin_compute_core.protocol.v1.RunEvent
-	6,  // 10: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.StartSession:output_type -> workflow_plugin_compute_core.protocol.v1.SessionHandle
-	7,  // 11: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.SessionEvents:output_type -> workflow_plugin_compute_core.protocol.v1.SessionEvent
-	9,  // 12: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.ControlSession:output_type -> workflow_plugin_compute_core.protocol.v1.ControlSessionResponse
-	8,  // [8:13] is the sub-list for method output_type
-	3,  // [3:8] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	15, // 2: workflow_plugin_compute_core.protocol.v1.StartSessionRequest.env:type_name -> workflow_plugin_compute_core.protocol.v1.StartSessionRequest.EnvEntry
+	12, // 3: workflow_plugin_compute_core.protocol.v1.QualifiedRunEvent.terminal:type_name -> workflow_plugin_compute_core.protocol.v1.QualifiedRunResult
+	13, // 4: workflow_plugin_compute_core.protocol.v1.QualifiedRunResult.artifacts:type_name -> workflow_plugin_compute_core.protocol.v1.QualifiedRunArtifact
+	0,  // 5: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.Describe:input_type -> workflow_plugin_compute_core.protocol.v1.DescribeRequest
+	2,  // 6: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.Run:input_type -> workflow_plugin_compute_core.protocol.v1.RunRequest
+	5,  // 7: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.StartSession:input_type -> workflow_plugin_compute_core.protocol.v1.StartSessionRequest
+	6,  // 8: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.SessionEvents:input_type -> workflow_plugin_compute_core.protocol.v1.SessionHandle
+	8,  // 9: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.ControlSession:input_type -> workflow_plugin_compute_core.protocol.v1.ControlSessionRequest
+	10, // 10: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.RunQualified:input_type -> workflow_plugin_compute_core.protocol.v1.QualifiedRunRequest
+	1,  // 11: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.Describe:output_type -> workflow_plugin_compute_core.protocol.v1.ProviderCapabilities
+	3,  // 12: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.Run:output_type -> workflow_plugin_compute_core.protocol.v1.RunEvent
+	6,  // 13: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.StartSession:output_type -> workflow_plugin_compute_core.protocol.v1.SessionHandle
+	7,  // 14: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.SessionEvents:output_type -> workflow_plugin_compute_core.protocol.v1.SessionEvent
+	9,  // 15: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.ControlSession:output_type -> workflow_plugin_compute_core.protocol.v1.ControlSessionResponse
+	11, // 16: workflow_plugin_compute_core.protocol.v1.RuntimeProviderService.RunQualified:output_type -> workflow_plugin_compute_core.protocol.v1.QualifiedRunEvent
+	11, // [11:17] is the sub-list for method output_type
+	5,  // [5:11] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_init() }
@@ -786,13 +1111,20 @@ func file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_init()
 		(*RunEvent_Stderr)(nil),
 		(*RunEvent_Terminal)(nil),
 	}
+	file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[11].OneofWrappers = []any{
+		(*QualifiedRunEvent_Stdout)(nil),
+		(*QualifiedRunEvent_Stderr)(nil),
+		(*QualifiedRunEvent_Terminal)(nil),
+	}
+	file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[12].OneofWrappers = []any{}
+	file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_msgTypes[13].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDesc), len(file_workflow_plugin_compute_core_protocol_v1_runtime_provider_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

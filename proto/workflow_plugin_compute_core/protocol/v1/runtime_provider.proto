@@ -78,6 +78,41 @@ message ControlSessionResponse {
   string message = 2;
 }
 
+// QualifiedRunRequest carries exactly one typed authority envelope. The byte
+// fields are canonical Core Task, Lease, and ResourceLimits encodings,
+// respectively, not arbitrary provider input or independently trusted claims.
+message QualifiedRunRequest {
+  string profile = 1;
+  bytes canonical_task = 2;
+  bytes canonical_lease = 3;
+  bytes canonical_effective_limits = 4;
+}
+
+// QualifiedRunEvent carries an ordered output chunk or terminal evidence.
+message QualifiedRunEvent {
+  oneof event {
+    bytes stdout = 1;
+    bytes stderr = 2;
+    QualifiedRunResult terminal = 3;
+  }
+}
+
+// QualifiedRunResult is provider-reported evidence, not an accepted server
+// proof. A valid terminal event must be followed by clean stream EOF.
+message QualifiedRunResult {
+  string binding_sha256 = 1;
+  optional int32 exit_code = 2;
+  repeated QualifiedRunArtifact artifacts = 3;
+}
+
+// QualifiedRunArtifact identifies a declared logical output. The host must
+// independently verify its bytes, digest, and explicit size before upload.
+message QualifiedRunArtifact {
+  string name = 1;
+  string sha256 = 2;
+  optional int64 size_bytes = 3;
+}
+
 // RuntimeProviderService is the gRPC interface that all compute runtime
 // providers must implement.
 service RuntimeProviderService {
@@ -86,4 +121,6 @@ service RuntimeProviderService {
   rpc StartSession(StartSessionRequest) returns (SessionHandle);
   rpc SessionEvents(SessionHandle) returns (stream SessionEvent);
   rpc ControlSession(ControlSessionRequest) returns (ControlSessionResponse);
+  // Independently negotiated qualified execution; never fall back to Run.
+  rpc RunQualified(QualifiedRunRequest) returns (stream QualifiedRunEvent);
 }
