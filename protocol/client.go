@@ -333,17 +333,51 @@ func (c *Client) FindProof(ctx context.Context, taskID string) (ProofReceipt, bo
 }
 
 func (c *Client) doJSON(ctx context.Context, method, path string, body any, want int, out any) error {
+	return c.doJSONWithOptions(ctx, method, path, body, out, controlJSONOptions{statuses: []int{want}, sendToken: true})
+}
+
+// Internal options are chosen by typed endpoint methods, not by caller input.
+type controlJSONOptions struct {
+	statuses               []int
+	headers                map[string]string
+	sendToken              bool
+	bearerOverride         string
+	requireSecureTransport bool
+	closedDiagnostics      bool
+}
+
+func (c *Client) doJSONWithOptions(ctx context.Context, method, path string, body, out any, opts controlJSONOptions) error {
+	if (opts.requireSecureTransport || opts.bearerOverride != "") && c.baseURL.Scheme != "https" && !isLoopbackHost(c.baseURL.Hostname()) {
+		return errors.New("credential-bearing control-plane request requires HTTPS")
+	}
+	pathOnly, query, hasQuery := strings.Cut(path, "?")
+	diagnosticPath := path
+	if opts.closedDiagnostics {
+		diagnosticPath = pathOnly
+	}
 	var requestBody io.Reader = http.NoBody
 	if body != nil {
 		data, err := json.Marshal(body)
 		if err != nil {
+			if opts.closedDiagnostics {
+				return errors.New("invalid control-plane request")
+			}
 			return fmt.Errorf("marshal request: %w", err)
 		}
 		requestBody = bytes.NewReader(data)
 	}
-	endpoint := c.baseURL.JoinPath(path)
+	endpoint := c.baseURL.JoinPath(pathOnly)
+	if hasQuery || opts.closedDiagnostics {
+		endpoint.RawQuery = query
+	}
+	if opts.closedDiagnostics {
+		endpoint.Fragment = ""
+	}
 	req, err := http.NewRequestWithContext(ctx, method, endpoint.String(), requestBody)
 	if err != nil {
+		if opts.closedDiagnostics {
+			return errors.New("invalid control-plane request")
+		}
 		return fmt.Errorf("create request: %w", err)
 	}
 	if body != nil {
@@ -352,16 +386,42 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body any, want
 	if method == http.MethodGet && (path == "/v1/leases" || path == "/v1/proofs") {
 		req.Header.Set(LeaseAttemptBindingHeader, LeaseAttemptBindingVersionV1)
 	}
-	if c.token != "" {
+	for key, value := range opts.headers {
+		req.Header.Set(key, value)
+	}
+	if opts.bearerOverride != "" {
+		req.Header.Set("Authorization", "Bearer "+opts.bearerOverride)
+	} else if opts.sendToken && c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
-	resp, err := c.http.Do(req)
+	client := c.http
+	if !opts.sendToken {
+		// Invite endpoints are authorized by invitation/session custody,
+		// never by an ambient bearer or a caller-supplied cookie jar.
+		withoutCookies := *client
+		withoutCookies.Jar = nil
+		client = &withoutCookies
+	}
+	resp, err := client.Do(req)
 	if err != nil {
+		if opts.closedDiagnostics {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			return fmt.Errorf("%s %s: request failed", method, diagnosticPath)
+		}
 		return fmt.Errorf("%s %s: %w", method, path, err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != want {
-		return StatusError{Method: method, Path: path, StatusCode: resp.StatusCode}
+	wanted := false
+	for _, status := range opts.statuses {
+		if resp.StatusCode == status {
+			wanted = true
+			break
+		}
+	}
+	if !wanted {
+		return StatusError{Method: method, Path: diagnosticPath, StatusCode: resp.StatusCode}
 	}
 	if out == nil {
 		return nil
@@ -376,12 +436,19 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body any, want
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, readLimit))
 	if err != nil {
+		if opts.closedDiagnostics {
+			return errors.New("control-plane response read failed")
+		}
 		return fmt.Errorf("read JSON response: %w", err)
 	}
 	if int64(len(data)) > limit {
 		return errors.New("JSON response exceeds configured byte limit")
 	}
-	return DecodeStrict(bytes.NewReader(data), out)
+	err = DecodeStrict(bytes.NewReader(data), out)
+	if err != nil && opts.closedDiagnostics {
+		return errors.New("invalid control-plane response")
+	}
+	return err
 }
 
 // DecodeStrict preserves the established Go JSON field/value semantics while
