@@ -24,6 +24,7 @@ const (
 	RuntimeProviderService_StartSession_FullMethodName   = "/workflow_plugin_compute_core.protocol.v1.RuntimeProviderService/StartSession"
 	RuntimeProviderService_SessionEvents_FullMethodName  = "/workflow_plugin_compute_core.protocol.v1.RuntimeProviderService/SessionEvents"
 	RuntimeProviderService_ControlSession_FullMethodName = "/workflow_plugin_compute_core.protocol.v1.RuntimeProviderService/ControlSession"
+	RuntimeProviderService_RunQualified_FullMethodName   = "/workflow_plugin_compute_core.protocol.v1.RuntimeProviderService/RunQualified"
 )
 
 // RuntimeProviderServiceClient is the client API for RuntimeProviderService service.
@@ -38,6 +39,8 @@ type RuntimeProviderServiceClient interface {
 	StartSession(ctx context.Context, in *StartSessionRequest, opts ...grpc.CallOption) (*SessionHandle, error)
 	SessionEvents(ctx context.Context, in *SessionHandle, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SessionEvent], error)
 	ControlSession(ctx context.Context, in *ControlSessionRequest, opts ...grpc.CallOption) (*ControlSessionResponse, error)
+	// Independently negotiated qualified execution; never fall back to Run.
+	RunQualified(ctx context.Context, in *QualifiedRunRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[QualifiedRunEvent], error)
 }
 
 type runtimeProviderServiceClient struct {
@@ -116,6 +119,25 @@ func (c *runtimeProviderServiceClient) ControlSession(ctx context.Context, in *C
 	return out, nil
 }
 
+func (c *runtimeProviderServiceClient) RunQualified(ctx context.Context, in *QualifiedRunRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[QualifiedRunEvent], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &RuntimeProviderService_ServiceDesc.Streams[2], RuntimeProviderService_RunQualified_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[QualifiedRunRequest, QualifiedRunEvent]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type RuntimeProviderService_RunQualifiedClient = grpc.ServerStreamingClient[QualifiedRunEvent]
+
 // RuntimeProviderServiceServer is the server API for RuntimeProviderService service.
 // All implementations must embed UnimplementedRuntimeProviderServiceServer
 // for forward compatibility.
@@ -128,6 +150,8 @@ type RuntimeProviderServiceServer interface {
 	StartSession(context.Context, *StartSessionRequest) (*SessionHandle, error)
 	SessionEvents(*SessionHandle, grpc.ServerStreamingServer[SessionEvent]) error
 	ControlSession(context.Context, *ControlSessionRequest) (*ControlSessionResponse, error)
+	// Independently negotiated qualified execution; never fall back to Run.
+	RunQualified(*QualifiedRunRequest, grpc.ServerStreamingServer[QualifiedRunEvent]) error
 	mustEmbedUnimplementedRuntimeProviderServiceServer()
 }
 
@@ -152,6 +176,9 @@ func (UnimplementedRuntimeProviderServiceServer) SessionEvents(*SessionHandle, g
 }
 func (UnimplementedRuntimeProviderServiceServer) ControlSession(context.Context, *ControlSessionRequest) (*ControlSessionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ControlSession not implemented")
+}
+func (UnimplementedRuntimeProviderServiceServer) RunQualified(*QualifiedRunRequest, grpc.ServerStreamingServer[QualifiedRunEvent]) error {
+	return status.Error(codes.Unimplemented, "method RunQualified not implemented")
 }
 func (UnimplementedRuntimeProviderServiceServer) mustEmbedUnimplementedRuntimeProviderServiceServer() {
 }
@@ -251,6 +278,17 @@ func _RuntimeProviderService_ControlSession_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RuntimeProviderService_RunQualified_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(QualifiedRunRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(RuntimeProviderServiceServer).RunQualified(m, &grpc.GenericServerStream[QualifiedRunRequest, QualifiedRunEvent]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type RuntimeProviderService_RunQualifiedServer = grpc.ServerStreamingServer[QualifiedRunEvent]
+
 // RuntimeProviderService_ServiceDesc is the grpc.ServiceDesc for RuntimeProviderService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -280,6 +318,11 @@ var RuntimeProviderService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "SessionEvents",
 			Handler:       _RuntimeProviderService_SessionEvents_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "RunQualified",
+			Handler:       _RuntimeProviderService_RunQualified_Handler,
 			ServerStreams: true,
 		},
 	},
