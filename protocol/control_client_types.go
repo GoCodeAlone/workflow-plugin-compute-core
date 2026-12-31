@@ -275,6 +275,9 @@ type AccountReward struct {
 	Policy    string            `json:"policy"`
 	Points    int64             `json:"points"`
 	Amount    RewardMoney       `json:"amount,omitzero"`
+	// extensionJSON is canonical, immutable policy-specific object data.
+	// Keeping it as string preserves AccountReward comparability.
+	extensionJSON string
 }
 
 type RewardListSummary struct {
