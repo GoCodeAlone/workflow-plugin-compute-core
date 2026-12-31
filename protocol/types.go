@@ -3908,26 +3908,27 @@ type Security struct {
 }
 
 type Capabilities struct {
-	MachineID             string                  `json:"machine_id,omitempty"`
-	OS                    string                  `json:"os,omitempty"`
-	Arch                  string                  `json:"arch,omitempty"`
-	CPUModel              string                  `json:"cpu_model,omitempty"`
-	CPUCount              int                     `json:"cpu_count,omitempty"`
-	MemoryBytes           int64                   `json:"memory_bytes,omitempty"`
-	DiskBytes             int64                   `json:"disk_bytes,omitempty"`
-	BandwidthMbps         int64                   `json:"bandwidth_mbps,omitempty"`
-	IngressCapable        bool                    `json:"ingress_capable,omitempty"`
-	GPU                   []GPU                   `json:"gpu,omitempty"`
-	ExecutorProviders     []string                `json:"executor_providers,omitempty"`
-	Executors             []ExecutorRef           `json:"executors,omitempty"`
-	WorkloadKinds         []string                `json:"workload_kinds,omitempty"`
-	ExecutionTiers        []ExecutionSecurityTier `json:"execution_tiers,omitempty"`
-	ProofTiers            []ProofTier             `json:"proof_tiers,omitempty"`
-	NetworkModes          []NetworkMode           `json:"network_modes,omitempty"`
-	CapabilityTags        []string                `json:"capability_tags,omitempty"`
-	CapabilityReports     []CapabilityReport      `json:"capability_reports,omitempty"`
-	RuntimeBackendReports []RuntimeBackendReport  `json:"runtime_backend_reports,omitempty"`
-	HardwareSecurity      Security                `json:"hardware_security,omitzero"`
+	MachineID                string                  `json:"machine_id,omitempty"`
+	OS                       string                  `json:"os,omitempty"`
+	Arch                     string                  `json:"arch,omitempty"`
+	CPUModel                 string                  `json:"cpu_model,omitempty"`
+	CPUCount                 int                     `json:"cpu_count,omitempty"`
+	MemoryBytes              int64                   `json:"memory_bytes,omitempty"`
+	DiskBytes                int64                   `json:"disk_bytes,omitempty"`
+	BandwidthMbps            int64                   `json:"bandwidth_mbps,omitempty"`
+	IngressCapable           bool                    `json:"ingress_capable,omitempty"`
+	ConcurrentStreamSessions int                     `json:"concurrent_stream_sessions,omitempty"`
+	GPU                      []GPU                   `json:"gpu,omitempty"`
+	ExecutorProviders        []string                `json:"executor_providers,omitempty"`
+	Executors                []ExecutorRef           `json:"executors,omitempty"`
+	WorkloadKinds            []string                `json:"workload_kinds,omitempty"`
+	ExecutionTiers           []ExecutionSecurityTier `json:"execution_tiers,omitempty"`
+	ProofTiers               []ProofTier             `json:"proof_tiers,omitempty"`
+	NetworkModes             []NetworkMode           `json:"network_modes,omitempty"`
+	CapabilityTags           []string                `json:"capability_tags,omitempty"`
+	CapabilityReports        []CapabilityReport      `json:"capability_reports,omitempty"`
+	RuntimeBackendReports    []RuntimeBackendReport  `json:"runtime_backend_reports,omitempty"`
+	HardwareSecurity         Security                `json:"hardware_security,omitzero"`
 }
 
 const (
