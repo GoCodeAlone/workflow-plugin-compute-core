@@ -127,6 +127,12 @@ func validateGPUPlacement(req PlacementRequirements) error {
 
 // Service and other work kinds require their own qualified lease path.
 func validateCPUOrGPUPlacement(kind WorkloadKind, req PlacementRequirements) error {
+	if err := validateSharedGPUPlacement(req); err != nil {
+		return err
+	}
+	if req.SharedGPU != (SharedGPURequest{}) && kind != WorkloadProvider {
+		return ErrUnsupportedGPURequest
+	}
 	if err := validateGPUPlacement(req); err != nil {
 		return err
 	}

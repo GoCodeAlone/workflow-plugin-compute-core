@@ -126,6 +126,12 @@ func ValidateGPUAssignmentBinding(expected, submitted GPUAssignment) error {
 // Call with an independently verified current task and lease. This is a
 // structural/capacity check, not a scheduler, reservation or authority check.
 func ValidateGPUAssignmentForTask(t Task, l Lease) error {
+	if t.Requirements.SharedGPU != (SharedGPURequest{}) {
+		return validateSharedGPUAssignmentForTask(t, l)
+	}
+	if l.SharedGPUAssignment != (SharedGPUAssignment{}) {
+		return ErrGPUAssignmentMismatch
+	}
 	if t.Requirements.GPU == (GPURequest{}) {
 		if l.GPUAssignment != (GPUAssignment{}) {
 			return ErrGPUAssignmentMismatch

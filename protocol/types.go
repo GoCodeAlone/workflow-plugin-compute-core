@@ -1155,12 +1155,16 @@ type PlacementRequirementCapabilities struct {
 	Executors         []ExecutorRef              `json:"executors,omitempty"`
 	// Independently qualified available dedicated capacity, not advertised GPU count.
 	// This is a caller observation, never serialized or a reservation.
-	QualifiedGPUDedicatedBytes int64       `json:"-"`
-	QualifiedGPUExecutor       ExecutorRef `json:"-"`
+	QualifiedGPUDedicatedBytes int64             `json:"-"`
+	QualifiedGPUExecutor       ExecutorRef       `json:"-"`
+	QualifiedSharedGPU         SharedGPUCapacity `json:"-"`
 }
 
 func ValidatePlacementRequirementsAgainstCapabilities(req PlacementRequirements, caps PlacementRequirementCapabilities) error {
 	var errs []error
+	if err := validateSharedGPUPlacementAgainstCapabilities(req, caps); err != nil {
+		errs = append(errs, err)
+	}
 	if req.GPU != (GPURequest{}) {
 		if err := validateGPUPlacement(req); err != nil {
 			errs = append(errs, err)
@@ -3636,6 +3640,7 @@ type PlacementRequirements struct {
 	HardwareClass         string                `json:"hardware_class,omitempty"`
 	RequiredCapabilities  []string              `json:"required_capabilities,omitempty"`
 	GPU                   GPURequest            `json:"gpu,omitzero,case:strict"`
+	SharedGPU             SharedGPURequest      `json:"shared_gpu,omitzero,case:strict"`
 }
 
 type ProofPolicy struct {
@@ -3818,6 +3823,9 @@ func (t Task) Validate() error {
 	}
 	if err := validateCPUOrGPUPlacement(t.Workload.Kind, t.Requirements); err != nil {
 		errs = append(errs, fmt.Errorf("requirements.gpu: %w", err))
+	}
+	if err := validateSharedGPUTask(t); err != nil {
+		errs = append(errs, fmt.Errorf("requirements.shared_gpu: %w", err))
 	}
 	if err := ValidateProofPolicy(t.Requirements.ProofTier, t.ProofPolicy); err != nil {
 		errs = append(errs, err)
@@ -4170,6 +4178,7 @@ type Lease struct {
 	ID                    string                 `json:"id"`
 	LeaseAttemptID        string                 `json:"lease_attempt_id,omitempty"`
 	GPUAssignment         GPUAssignment          `json:"gpu_assignment,omitzero,case:strict"`
+	SharedGPUAssignment   SharedGPUAssignment    `json:"shared_gpu_assignment,omitzero,case:strict"`
 	TaskID                string                 `json:"task_id"`
 	WorkerID              string                 `json:"worker_id"`
 	PoolID                string                 `json:"pool_id"`
@@ -4199,6 +4208,11 @@ func (l Lease) Validate() error {
 	if l.GPUAssignment != (GPUAssignment{}) {
 		if err := l.GPUAssignment.validateForLease(l); err != nil {
 			errs = append(errs, fmt.Errorf("gpu_assignment: %w", err))
+		}
+	}
+	if l.SharedGPUAssignment != (SharedGPUAssignment{}) {
+		if err := l.SharedGPUAssignment.validateForLease(l); err != nil {
+			errs = append(errs, fmt.Errorf("shared_gpu_assignment: %w", err))
 		}
 	}
 	require := func(name, value string) {
@@ -5252,6 +5266,9 @@ func (p NetworkProduct) Validate() error {
 	// is not qualified by the first exclusive-device contract.
 	if p.SecurityFloor.GPU != (GPURequest{}) {
 		errs = append(errs, fmt.Errorf("security_floor.gpu: %w", ErrUnsupportedGPURequest))
+	}
+	if p.SecurityFloor.SharedGPU != (SharedGPURequest{}) {
+		errs = append(errs, fmt.Errorf("security_floor.shared_gpu: %w", ErrUnsupportedGPURequest))
 	}
 	if p.SecurityFloor.ExecutorProvider == "" {
 		errs = append(errs, errors.New("security_floor.executor_provider is required"))

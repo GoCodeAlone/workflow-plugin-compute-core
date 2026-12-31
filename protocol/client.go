@@ -158,7 +158,7 @@ func (c *Client) SubmitTask(ctx context.Context, task Task) (Task, error) {
 	// No current server-capability negotiation admits GPU submissions. Do
 	// not send a GPU task to a legacy server that may strip the requirement.
 	// Enable only with an independently qualified negotiated host contract.
-	if task.Requirements.GPU != (GPURequest{}) {
+	if task.Requirements.GPU != (GPURequest{}) || task.Requirements.SharedGPU != (SharedGPURequest{}) {
 		return Task{}, ErrUnsupportedGPURequest
 	}
 	var out TaskResponse
@@ -181,7 +181,7 @@ func (c *Client) SubmitTask(ctx context.Context, task Task) (Task, error) {
 			return Task{}, fmt.Errorf("submit task response %s does not match request", field.name)
 		}
 	}
-	if out.Task.Requirements.GPU != task.Requirements.GPU {
+	if out.Task.Requirements.GPU != task.Requirements.GPU || out.Task.Requirements.SharedGPU != task.Requirements.SharedGPU {
 		return Task{}, errors.New("submit task response GPU placement does not match request")
 	}
 	return out.Task, nil
